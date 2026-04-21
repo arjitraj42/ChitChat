@@ -1,0 +1,66 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  email        String   @unique
+  name         String?
+  passwordHash String
+  avatar       String?
+  createdAt    DateTime @default(now())
+
+  // Relationships
+  contacts        User[]         @relation("UserContacts")
+  contactOf       User[]         @relation("UserContacts")
+  messages        Message[]      @relation("SentMessages")
+  conversations   Conversation[] @relation("ConversationMembers")
+  deletedMessages Message[]      @relation("DeletedMessages")
+  readMessages    Message[]      @relation("ReadMessages")
+}
+
+model Message {
+  id           String   @id @default(uuid())
+  content      String   @default("")
+  type         String   @default("text")
+  fileUrl      String?
+  fileName     String?
+  fileSize     Int?
+  callDuration String?
+  isDeleted    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  
+  senderId     String
+  sender       User     @relation("SentMessages", fields: [senderId], references: [id])
+  senderName   String?
+  
+  roomId       String
+  conversation Conversation @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  // Last Message relation inverse
+  lastMessageOf         Conversation? @relation("LastMessage")
+
+  deletedFor   User[] @relation("DeletedMessages")
+  readBy       User[] @relation("ReadMessages")
+}
+
+model Conversation {
+  id          String   @id @default(uuid())
+  isGroup     Boolean  @default(false)
+  name        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  members     User[]   @relation("ConversationMembers")
+  
+  lastMessageId String?  @unique
+  lastMessage   Message? @relation("LastMessage", fields: [lastMessageId], references: [id])
+  
+  messages    Message[]
+}
